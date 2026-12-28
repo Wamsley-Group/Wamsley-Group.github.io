@@ -26,7 +26,7 @@
                         <!-- FormSubmit Configuration -->
                         <input type="hidden" name="_subject" value="New Lead Capture from Wamsley Group Website">
                         <input type="hidden" name="_captcha" value="false">
-                        <input type="text" name="_honey" style="display:none">
+                        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
                         <input type="hidden" name="source" value="GlassHouse Link Click" />
                         <input type="hidden" name="targetUrl" id="leadTargetUrl" />
                         <div class="mb-3">
@@ -47,12 +47,17 @@
                                 I consent to being contacted by Wamsley Group regarding real estate services.
                             </label>
                         </div>
+                        <p class="form-error" data-form-error role="alert" hidden></p>
                     </form>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-primary" id="leadCaptureSubmit">Continue to Listings</button>
+                    <button type="button" class="btn btn-primary hold-submit" id="leadCaptureSubmit" data-hold-submit>
+                        <span class="hold-fill" aria-hidden="true"></span>
+                        <span class="hold-label">Hold to send <span aria-hidden="true">↗</span></span>
+                    </button>
                 </div>
+                <p class="form-note px-3">Press and hold for about 1.5 seconds to send.</p>
             </div>
         </div>
     </div>
@@ -127,53 +132,33 @@
          * Handle form submission with AJAX
          * Submits to FormSubmit, then redirects user to target URL
          */
-        document.getElementById('leadCaptureSubmit').addEventListener('click', async function(e) {
-            e.preventDefault();
-            const form = document.getElementById('leadCaptureForm');
-            
-            // Validate form before submission
-            if (form.checkValidity()) {
-                const submitButton = this;
-                const originalButtonText = submitButton.textContent;
-                submitButton.disabled = true;
-                submitButton.textContent = 'Sending...';
+        const form = document.getElementById('leadCaptureForm');
+        const submitButton = document.getElementById('leadCaptureSubmit');
+        const formError = form.querySelector('[data-form-error]');
+        window.WamsleyFormProtection.protect(form, submitButton, async function() {
+            submitButton.disabled = true;
 
-                try {
-                    // Submit form to FormSubmit via AJAX
-                    const formData = new FormData(form);
-                    
-                    const response = await fetch('https://formsubmit.co/ajax/0c6f7ab0d6232efd90a3c784fe5be90e', {
-                        method: 'POST',
-                        headers: { 
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
-                        body: JSON.stringify(Object.fromEntries(formData))
-                    });
+            try {
+                const formData = new FormData(form);
+                const response = await fetch('https://formsubmit.co/ajax/0c6f7ab0d6232efd90a3c784fe5be90e', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(Object.fromEntries(formData))
+                });
 
-                    if (response.ok) {
-                        // Form submitted successfully
-                        setLeadCaptured();
-                        modal.hide();
-                        
-                        // Redirect to target URL
-                        window.location.href = targetUrl;
-                    } else {
-                        throw new Error('Failed to submit form');
-                    }
-                } catch (error) {
-                    console.error('Error submitting lead capture form:', error);
-                    // Even if submission fails, allow user to proceed
-                    alert('Unable to submit your information, but you can still view the listings.');
-                    setLeadCaptured();
-                    modal.hide();
-                    window.location.href = targetUrl;
-                } finally {
-                    submitButton.disabled = false;
-                    submitButton.textContent = originalButtonText;
-                }
-            } else {
-                form.reportValidity();
+                if (!response.ok) throw new Error('Lead capture submission failed.');
+
+                setLeadCaptured();
+                modal.hide();
+                window.location.href = targetUrl;
+            } catch (error) {
+                console.error('Error submitting lead capture form:', error);
+                formError.textContent = 'Your information could not be sent. Please try again later.';
+                formError.hidden = false;
+                submitButton.disabled = false;
             }
         });
 

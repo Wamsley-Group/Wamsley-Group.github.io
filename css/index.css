@@ -86,6 +86,40 @@ video {
     background-color: white;
 }
 
+.hold-submit {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+}
+
+.hold-fill {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: rgba(0, 0, 0, 0.18);
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+.hold-submit.holding .hold-fill {
+    transform: scaleX(1);
+    transition: transform 1.5s linear;
+}
+
+.hold-label {
+    position: relative;
+}
+
+.form-note {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.form-error {
+    margin-top: 0.5rem;
+    color: #b02a37;
+}
+
 /* ========================================
    CARDS & CONTENT
    ======================================== */
